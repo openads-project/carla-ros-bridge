@@ -64,5 +64,5 @@
 
 - Disable CARLA hard version checks
 - Add [`docker-ros`](github.com/ika-rwth-aachen/docker-ros) CI pipeline support.
-- Publish each deployment to its own package, for example `helm/carla-manual-control:1.0.0-1.0.0` and `compose/carla-manual-control:v1.0.0-1.0.0`, without the deployment name in the version or tag, and add the daily `ghcr-cleanup` workflow of `openads-dev-environment`.
+- Publish each deployment to its own package, for example `helm/carla-manual-control:1.0.0-1.0.1` and `compose/carla-manual-control:v1.0.0-1.0.1`, without the deployment name in the version or tag, and add the daily `ghcr-cleanup` workflow of `openads-dev-environment`.
 - Base the Helm charts on version 1.3.0 of the `openadservice` chart, which adds `overrides` for the generated Deployment, Service, and ConfigMap resources.
