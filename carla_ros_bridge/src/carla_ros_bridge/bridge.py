@@ -55,10 +55,10 @@ class CarlaRosBridge(CompatibleNode):
     # wait for this time until a next tick is triggered.
     VEHICLE_CONTROL_TIMEOUT = 1.
 
-    # in synchronous mode with a real-time factor, catch up at most this much wall time after
-    # a delay; an overload or pause beyond it is dropped instead of being ticked through faster
-    # than the real-time factor afterwards.
-    MAX_CATCH_UP_TIME = 1.
+    # in synchronous mode with a real-time factor, a delay such as an overload or a pause is
+    # caught up completely, but at most at this multiple of the real-time factor, so that the
+    # stack that processes the simulation keeps up.
+    MAX_CATCH_UP_FACTOR = 1.1
 
     def __init__(self):
         """
@@ -329,12 +329,13 @@ class CarlaRosBridge(CompatibleNode):
                     self._all_vehicle_control_commands_received.clear()
 
             # retain the schedule across cycles so delays are caught up without skipping ticks,
-            # but keep the backlog within MAX_CATCH_UP_TIME.
+            # but limit each cycle while catching up to MAX_CATCH_UP_FACTOR times the
+            # real-time factor.
             if self.rt_factor > 0.0:
                 desired_cycle_time = world_snapshot.timestamp.delta_seconds / self.rt_factor
-                next_tick = max(next_tick + desired_cycle_time,
-                                time.perf_counter() - CarlaRosBridge.MAX_CATCH_UP_TIME)
-                sleep_time = next_tick - time.perf_counter()
+                next_tick += desired_cycle_time
+                earliest_tick = cycle_start + desired_cycle_time / CarlaRosBridge.MAX_CATCH_UP_FACTOR
+                sleep_time = max(next_tick, earliest_tick) - time.perf_counter()
                 if sleep_time > 0:
                     time.sleep(sleep_time)
                     if time.time() - self.last_loginfo > 1:
