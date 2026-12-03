@@ -8,7 +8,7 @@
 
 ## Timing Related
 
-- Pace synchronous ticks against a monotonic schedule, catching up after delays, such as an overload or a pause, without skipping ticks. The simulation catches up at most at 1.1 times the real-time factor, so that the stack keeps up.
+- Pace synchronous ticks against a monotonic schedule, catching up after delays, such as an overload, without skipping ticks. The simulation catches up at most at 1.1 times the real-time factor, so that the stack keeps up. A pause via `/carla/control` is not caught up: the schedule restarts when the simulation resumes.
 - Support real-time control by decoupling CARLA ticking from ROS callback processing in the bridge.
 - Add [`start_unix_time_stamp`](./docs/run_ros.md) to offset ROS simulation timestamps or start them from the current Unix time.
 - Allow disabling bridge-side `/clock` publishing when the CARLA native interface provides time synchronization.

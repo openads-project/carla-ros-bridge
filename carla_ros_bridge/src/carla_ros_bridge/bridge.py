@@ -55,9 +55,9 @@ class CarlaRosBridge(CompatibleNode):
     # wait for this time until a next tick is triggered.
     VEHICLE_CONTROL_TIMEOUT = 1.
 
-    # in synchronous mode with a real-time factor, a delay such as an overload or a pause is
-    # caught up completely, but at most at this multiple of the real-time factor, so that the
-    # stack that processes the simulation keeps up.
+    # in synchronous mode with a real-time factor, a delay such as an overload is caught up
+    # completely, but at most at this multiple of the real-time factor, so that the stack that
+    # processes the simulation keeps up. A pause via CarlaControl is not caught up.
     MAX_CATCH_UP_FACTOR = 1.1
 
     def __init__(self):
@@ -264,8 +264,12 @@ class CarlaRosBridge(CompatibleNode):
     def process_run_state(self):
         """
         process state changes
+
+        :return: True if the bridge was paused and waited for a next command, else False
+        :rtype: bool
         """
         command = None
+        paused = False
 
         # get last command
         while not self.carla_control_queue.empty():
@@ -278,16 +282,18 @@ class CarlaRosBridge(CompatibleNode):
                 # wait for next command
                 self.loginfo("State set to PAUSED")
                 self.status_publisher.set_synchronous_mode_running(False)
+                paused = True
                 command = self.carla_control_queue.get()
             elif self.carla_run_state == CarlaControl.PLAY:
                 self.loginfo("State set to PLAY")
                 self.status_publisher.set_synchronous_mode_running(True)
-                return
+                return paused
             elif self.carla_run_state == CarlaControl.STEP_ONCE:
                 self.loginfo("Execute single step.")
                 self.status_publisher.set_synchronous_mode_running(True)
                 self.carla_control_queue.put(CarlaControl.PAUSE)
-                return
+                return paused
+        return paused
 
     def _synchronous_mode_update(self):
         """
@@ -295,8 +301,12 @@ class CarlaRosBridge(CompatibleNode):
         """
         next_tick = time.perf_counter()
         while not self.shutdown.is_set() and roscomp.ok():
+            paused = self.process_run_state()
             cycle_start = time.perf_counter()
-            self.process_run_state()
+            if paused:
+                # a pause is intended and not a delay, so it is not caught up: restart the
+                # schedule from now instead.
+                next_tick = cycle_start
 
             if self.parameters['synchronous_mode_wait_for_vehicle_control_command']:
                 # fill list of available ego vehicles
