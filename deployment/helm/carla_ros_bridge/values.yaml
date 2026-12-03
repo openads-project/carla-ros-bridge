@@ -44,7 +44,7 @@ openadservice:
       host:=${CARLA_HOST} \
       port:=${CARLA_PORT} \
       timeout:=${TIMEOUT} \
-      passive:=${PASSIVE} \
+      ${PASSIVE:+passive:=${PASSIVE}} \
       publish_clock:=${PUBLISH_CLOCK} \
       synchronous_mode:=${SYNCHRONOUS_MODE} \
       synchronous_mode_wait_for_vehicle_control_command:=${SYNCHRONOUS_MODE_WAIT_FOR_VEHICLE_CONTROL_COMMAND} \

@@ -14,6 +14,7 @@
 - Allow disabling bridge-side `/clock` publishing when the CARLA native interface provides time synchronization.
 - Support [`use_sim_time`](./docs/run_ros.md) consistently across bridge, spawning, and control nodes.
 - Support per-sensor [`sensor_tick`](./docs/ros_sensors.md#object-sensor) for object and ideal object pseudo-sensors, skipping object-list construction on unused ticks.
+- An empty `PASSIVE` in the [Compose file](./deployment/compose/docker-compose.carla_ros_bridge.yml) and [Helm chart](./deployment/helm/carla_ros_bridge/values.yaml) omits the `passive` launch argument (default `False`), so an integration can derive passive mode from its own switch, e.g. `PASSIVE: ${SIM_TIME_MODE:+true}` when an external client ticks the world.
 - Process world updates in [`passive`](./docs/run_ros.md) mode in a separate thread instead of CARLA's `on_tick` callback. A blocking call during the update no longer deadlocks the client that ticks a synchronous CARLA world; if the update falls behind, it skips to the latest frame.
 
 ## Map Related

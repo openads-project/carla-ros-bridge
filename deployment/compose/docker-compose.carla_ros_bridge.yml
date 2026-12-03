@@ -12,7 +12,7 @@ services:
       CARLA_HOST: carla-server
       CARLA_PORT: 2000
       TIMEOUT: 5000
-      PASSIVE: False
+      PASSIVE: False  # empty: launch default (False), so an integration can derive it
       PUBLISH_CLOCK: True
       SYNCHRONOUS_MODE: True
       SYNCHRONOUS_MODE_WAIT_FOR_VEHICLE_CONTROL_COMMAND: False
@@ -45,7 +45,7 @@ services:
           host:=$${CARLA_HOST} \
           port:=$${CARLA_PORT} \
           timeout:=$${TIMEOUT} \
-          passive:=$${PASSIVE} \
+          $${PASSIVE:+passive:=$${PASSIVE}} \
           publish_clock:=$${PUBLISH_CLOCK} \
           synchronous_mode:=$${SYNCHRONOUS_MODE} \
           synchronous_mode_wait_for_vehicle_control_command:=$${SYNCHRONOUS_MODE_WAIT_FOR_VEHICLE_CONTROL_COMMAND} \
