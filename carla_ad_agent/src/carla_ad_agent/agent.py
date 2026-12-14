@@ -25,7 +25,8 @@ from carla_ad_agent.misc import is_within_distance_ahead  # pylint: disable=rela
 
 from carla_msgs.msg import CarlaEgoVehicleInfo, CarlaTrafficLightStatus
 from carla_waypoint_types.srv import GetWaypoint
-from derived_object_msgs.msg import Object
+import perception_msgs_utils as pmu
+from perception_msgs.msg import ObjectClassification
 
 
 class AgentState(enum.Enum):
@@ -43,11 +44,11 @@ class Agent(CompatibleNode):
     """
 
     OBJECT_VEHICLE_CLASSIFICATION = [
-        Object.CLASSIFICATION_CAR,
-        Object.CLASSIFICATION_BIKE,
-        Object.CLASSIFICATION_MOTORCYCLE,
-        Object.CLASSIFICATION_TRUCK,
-        Object.CLASSIFICATION_OTHER_VEHICLE
+        ObjectClassification.CAR,
+        ObjectClassification.BICYCLE,
+        ObjectClassification.MOTORCYCLE,
+        ObjectClassification.UTILITY,
+        ObjectClassification.BUS
     ]
 
     def __init__(self, name="agent"):
@@ -106,7 +107,7 @@ class Agent(CompatibleNode):
         :param ego_vehicle_pose: current ego vehicle pose
         :type ego_vehicle_pose: geometry_msgs/Pose
         :param objects: list of objects
-        :type objects: derived_object_msgs/ObjectArray
+        :type objects: dict of perception_msgs/Object by id
         :return: a tuple given by (bool_flag, vehicle), where
                  - bool_flag is True if there is a vehicle ahead blocking us
                    and False otherwise
@@ -119,17 +120,19 @@ class Agent(CompatibleNode):
         for target_vehicle_id, target_vehicle_object in objects.items():
 
             # take into account only vehicles
-            if target_vehicle_object.classification not in self.OBJECT_VEHICLE_CLASSIFICATION:
+            if pmu.get_class_with_highest_probability(target_vehicle_object).type not in \
+                    self.OBJECT_VEHICLE_CLASSIFICATION:
                 continue
 
             # do not account for the ego vehicle
             if target_vehicle_id == self._ego_vehicle_id:
                 continue
 
-            target_vehicle_waypoint = self.get_waypoint(target_vehicle_object.pose.position)
+            target_vehicle_pose = pmu.get_pose(target_vehicle_object)
+            target_vehicle_waypoint = self.get_waypoint(target_vehicle_pose.position)
             if target_vehicle_waypoint is None:
                 continue
-            target_vehicle_transform = trans.ros_pose_to_carla_transform(target_vehicle_object.pose)
+            target_vehicle_transform = trans.ros_pose_to_carla_transform(target_vehicle_pose)
 
             # if the object is not in our lane it's not an obstacle
             if target_vehicle_waypoint.road_id != ego_vehicle_waypoint.road_id or \

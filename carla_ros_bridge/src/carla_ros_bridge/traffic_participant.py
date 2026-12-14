@@ -13,9 +13,9 @@ Classes to handle Carla traffic participants
 import carla_common.transforms as trans
 
 from carla_ros_bridge.actor import Actor
+from carla_ros_bridge.perception_objects import create_object, flatten
 
-from derived_object_msgs.msg import Object
-from shape_msgs.msg import SolidPrimitive
+from perception_msgs.msg import ObjectClassification
 from std_msgs.msg import ColorRGBA
 from visualization_msgs.msg import Marker
 
@@ -66,49 +66,34 @@ class TrafficParticipant(Actor):
 
     def get_object_info(self, frame=None):
         """
-        Function to send object messages of this traffic participant.
-
-        A derived_object_msgs.msg.Object is prepared to be published via '/carla/objects'
+        Function to get the object of this traffic participant for object lists: a
+        perception_msgs.msg.Object in carla_map with the HEXAMOTION state of its bounding box
+        center.
 
         :param frame: the CARLA frame the object is requested for. The object of a frame is
             created once and shared by all object sensors that request it in this frame, so it
             must not be modified. Without a frame, a new object is created.
         :type frame: int
-        :return:
+        :rtype: perception_msgs.msg.Object
         """
         if frame is not None and frame == self._object_info_frame:
             return self._object_info
 
-        obj = Object(header=self.get_msg_header("carla_map"))
-        # ID
-        obj.id = self.get_id()
-        # Pose
-        obj.pose = self.get_current_ros_pose()
-
-        if self.node.parameters['ignore_altitude']:
-            obj.pose.position.z = 0.0
-
-        if self.node.parameters['ignore_tilt']:
-            obj.pose.orientation = trans.reset_tilt_angles(
-                obj.pose.orientation)
-
-        # Twist
-        obj.twist = self.get_current_ros_twist()
-        # Acceleration
-        obj.accel = self.get_current_ros_accel()
-        # Shape
-        obj.shape.type = SolidPrimitive.BOX
-        obj.shape.dimensions.extend([
-            self.carla_actor.bounding_box.extent.x * 2.0,
-            self.carla_actor.bounding_box.extent.y * 2.0,
-            self.carla_actor.bounding_box.extent.z * 2.0])
-
-        # Classification if available in attributes
-        if self.get_classification() != Object.CLASSIFICATION_UNKNOWN:
-            obj.object_classified = True
-            obj.classification = self.get_classification()
-            obj.classification_certainty = 255
-            obj.classification_age = self.classification_age
+        transform = self.carla_actor.get_transform()
+        box = self.carla_actor.bounding_box
+        # the bounding box center in CARLA's frame, then in ROS's
+        matrix = transform.get_matrix()
+        center = [row[0] * box.location.x + row[1] * box.location.y + row[2] * box.location.z +
+                  row[3] for row in matrix[:3]]
+        dimensions = (box.extent.x * 2.0, box.extent.y * 2.0, box.extent.z * 2.0)
+        position, rpy = flatten((center[0], -center[1], center[2]),
+                                trans.carla_rotation_to_RPY(transform.rotation), dimensions,
+                                self.node.parameters['ignore_altitude'],
+                                self.node.parameters['ignore_tilt'])
+        twist = self.get_current_ros_twist()
+        obj = create_object(self.get_id(), self.get_msg_header("carla_map"), position, rpy,
+                            twist.linear, twist.angular, self.get_current_ros_accel().linear,
+                            dimensions, self.get_classification())
 
         if frame is not None:
             self._object_info = obj
@@ -117,9 +102,10 @@ class TrafficParticipant(Actor):
 
     def get_classification(self):  # pylint: disable=no-self-use
         """
-        Function to get object classification (overridden in subclasses)
+        Function to get the object classification, a perception_msgs.msg.ObjectClassification
+        type (overridden in subclasses)
         """
-        return Object.CLASSIFICATION_UNKNOWN
+        return ObjectClassification.UNCLASSIFIED
 
     def get_marker_color(self):  # pylint: disable=no-self-use
         """

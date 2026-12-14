@@ -25,7 +25,7 @@ from carla_msgs.msg import (
     CarlaActorList,
     CarlaTrafficLightStatusList,
     CarlaTrafficLightInfoList)
-from derived_object_msgs.msg import ObjectArray
+from perception_msgs.msg import ObjectList
 from nav_msgs.msg import Odometry
 from std_msgs.msg import Float64  # pylint: disable=import-error
 
@@ -73,7 +73,7 @@ class CarlaAdAgent(Agent):
         if self._avoid_risk:
 
             self._objects_subscriber = self.new_subscription(
-                ObjectArray,
+                ObjectList,
                 "/carla/{}/objects".format(role_name),
                 self.objects_cb,
                 qos_profile=10

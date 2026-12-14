@@ -14,7 +14,7 @@ import carla_common.transforms as trans
 
 from carla_ros_bridge.traffic_participant import TrafficParticipant
 
-from derived_object_msgs.msg import Object
+from perception_msgs.msg import ObjectClassification
 from std_msgs.msg import ColorRGBA
 
 
@@ -23,6 +23,25 @@ class Vehicle(TrafficParticipant):
     """
     Actor implementation details for vehicles
     """
+
+    # values of the legacy 'object_type' blueprint attribute
+    OBJECT_TYPE_CLASSIFICATION = {
+        'car': ObjectClassification.CAR,
+        'bike': ObjectClassification.BICYCLE,
+        'motorcycle': ObjectClassification.MOTORCYCLE,
+        'truck': ObjectClassification.UTILITY,
+        'other': ObjectClassification.UNCLASSIFIED,
+    }
+
+    # values of CARLA's 'base_type' blueprint attribute
+    BASE_TYPE_CLASSIFICATION = {
+        'car': ObjectClassification.CAR,
+        'van': ObjectClassification.CAR,
+        'truck': ObjectClassification.UTILITY,
+        'bus': ObjectClassification.BUS,
+        'motorcycle': ObjectClassification.MOTORCYCLE,
+        'bicycle': ObjectClassification.BICYCLE,
+    }
 
     def __init__(self, uid, name, parent, node, carla_actor):
         """
@@ -39,18 +58,14 @@ class Vehicle(TrafficParticipant):
         :param carla_actor: carla vehicle actor object
         :type carla_actor: carla.Vehicle
         """
-        self.classification = Object.CLASSIFICATION_CAR
-        if 'object_type' in carla_actor.attributes:
-            if carla_actor.attributes['object_type'] == 'car':
-                self.classification = Object.CLASSIFICATION_CAR
-            elif carla_actor.attributes['object_type'] == 'bike':
-                self.classification = Object.CLASSIFICATION_BIKE
-            elif carla_actor.attributes['object_type'] == 'motorcycle':
-                self.classification = Object.CLASSIFICATION_MOTORCYCLE
-            elif carla_actor.attributes['object_type'] == 'truck':
-                self.classification = Object.CLASSIFICATION_TRUCK
-            elif carla_actor.attributes['object_type'] == 'other':
-                self.classification = Object.CLASSIFICATION_OTHER_VEHICLE
+        # an explicit 'object_type' takes precedence; CARLA ships it empty, so
+        # fall back to 'base_type', which CARLA sets for every vehicle blueprint;
+        # compared case-insensitively like CARLA's traffic manager does
+        object_type = carla_actor.attributes.get('object_type', '').lower()
+        base_type = carla_actor.attributes.get('base_type', '').lower()
+        self.classification = self.OBJECT_TYPE_CLASSIFICATION.get(
+            object_type,
+            self.BASE_TYPE_CLASSIFICATION.get(base_type, ObjectClassification.CAR))
 
         super(Vehicle, self).__init__(uid=uid,
                                       name=name,

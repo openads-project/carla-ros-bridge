@@ -19,7 +19,7 @@ from carla_ros_bridge.vehicle import Vehicle
 from carla_ros_bridge.walker import Walker
 from carla_ros_bridge.object_sensor import ObjectSensor
 
-from derived_object_msgs.msg import ObjectArray
+from perception_msgs.msg import ObjectList
 from geometry_msgs.msg import Point
 
 import tf2_ros
@@ -468,7 +468,7 @@ class IdealObjectSensor(ObjectSensor):
             return
 
         # Generate object array to publish sensor data
-        ros_objects = ObjectArray()
+        ros_objects = ObjectList()
         ros_objects.header = self.get_msg_header(frame_id="carla_map", timestamp=timestamp)
 
         self._update_ground_offset_from_parent()
@@ -524,7 +524,6 @@ class IdealObjectSensor(ObjectSensor):
 
         # Iterate over all static vehicles
         if(self.node.parameters['publish_static_vehicles']):
-            header = self.get_msg_header("carla_map")
             for carla_location_target_in_carla_map, carla_corners_target_in_carla_map, vehicle_obj \
                     in self._get_static_targets():
 
@@ -540,7 +539,7 @@ class IdealObjectSensor(ObjectSensor):
                 if self.check_visibility(carla_location_sensor_in_carla_map,
                                          carla_corners_target_in_carla_map,
                                          carla_map_to_sensor):
-                    vehicle_obj.header = header
+                    vehicle_obj.state.header = ros_objects.header
                     ros_objects.objects.append(vehicle_obj)
 
         self.object_publisher.publish(ros_objects)

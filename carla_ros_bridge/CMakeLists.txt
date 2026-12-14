@@ -7,7 +7,7 @@ set(ROS_VERSION $ENV{ROS_VERSION})
 if(${ROS_VERSION} EQUAL 1)
 
   find_package(catkin REQUIRED COMPONENTS rospy sensor_msgs geometry_msgs
-                                          derived_object_msgs tf roslaunch)
+                                          perception_msgs tf roslaunch)
 
   catkin_python_setup()
 

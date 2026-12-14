@@ -42,11 +42,13 @@
 - Add optional compressed image publishing for cameras via [`publish_compressed_images`](./docs/run_ros.md).
 - Optionally include static map objects in object-list output. The object sensors query and convert them once instead of in every update.
 - Add an [Ideal Object Sensor](./docs/ros_sensors.md#ideal-object-sensor), which detects vehicles and walkers by range, field of view, bounding-box vertices, and optional occlusion checks.
+- Publish object lists as [`perception_msgs/ObjectList`](./docs/ros_sensors.md#object-sensor) of [perception_interfaces](https://github.com/ika-rwth-aachen/perception_interfaces) instead of the deprecated `derived_object_msgs/ObjectArray`.
 - Keep an attached Ideal Object Sensor's range, field-of-view, and occlusion checks consistent with a dynamically flattened parent transform when `ignore_altitude` is enabled.
 - Speed up the object sensors in dense traffic: the object message of a vehicle or walker is created once per frame and shared by all object sensors, and the Ideal Object Sensor checks the center range of a target before it computes the bounding-box corners and transforms the corners into the sensor frame with a matrix computed once per update instead of with tf2 for every corner.
 - Add ETSI MAPEM/SPATEM conversion for traffic-light and junction information in the [Traffic Lights Sensor](./docs/etsi_its_conversion.md).
 - Prevent similar sensor names and thus duplicated topics
 - Add `/carla/weather` publishing and `/carla/weather_control` handling for CARLA weather parameters.
+- Classify vehicles in object lists by CARLA's `base_type` blueprint attribute (`car`, `van` → car, `truck` → utility, `bus`, `motorcycle`, `bicycle`) when the legacy `object_type` attribute is empty, as it is for all CARLA vehicles. Previously every vehicle was reported as a car.
 
 ## Scenario Related
 
@@ -65,5 +67,5 @@
 
 - Disable CARLA hard version checks
 - Add [`docker-ros`](github.com/ika-rwth-aachen/docker-ros) CI pipeline support.
-- Publish each deployment to its own package, for example `helm/carla-manual-control:1.0.0-1.0.1` and `compose/carla-manual-control:v1.0.0-1.0.1`, without the deployment name in the version or tag, and add the daily `ghcr-cleanup` workflow of `openads-dev-environment`.
+- Publish each deployment to its own package, for example `helm/carla-manual-control:1.0.0-1.1.0` and `compose/carla-manual-control:v1.0.0-1.1.0`, without the deployment name in the version or tag, and add the daily `ghcr-cleanup` workflow of `openads-dev-environment`.
 - Base the Helm charts on version 1.3.0 of the `openadservice` chart, which adds `overrides` for the generated Deployment, Service, and ConfigMap resources.

@@ -18,9 +18,10 @@ from carla_ros_bridge.pseudo_actor import PseudoActor
 from carla_ros_bridge.vehicle import Vehicle
 from carla_ros_bridge.walker import Walker
 
-from derived_object_msgs.msg import ObjectArray, Object
-from shape_msgs.msg import SolidPrimitive
-from transforms3d.euler import euler2quat
+from carla_ros_bridge.perception_objects import create_object, flatten
+
+from geometry_msgs.msg import Vector3
+from perception_msgs.msg import ObjectClassification, ObjectList
 
 class ObjectSensor(PseudoActor):
 
@@ -29,12 +30,12 @@ class ObjectSensor(PseudoActor):
     """
 
     OBJECT_LABELS = {
-        carla.CityObjectLabel.Car: Object.CLASSIFICATION_CAR,
-        carla.CityObjectLabel.Truck: Object.CLASSIFICATION_TRUCK,
-        carla.CityObjectLabel.Bus: Object.CLASSIFICATION_OTHER_VEHICLE,
-        carla.CityObjectLabel.Motorcycle:Object.CLASSIFICATION_MOTORCYCLE,
-        carla.CityObjectLabel.Bicycle: Object.CLASSIFICATION_BIKE,
-        carla.CityObjectLabel.Pedestrians: Object.CLASSIFICATION_PEDESTRIAN
+        carla.CityObjectLabel.Car: ObjectClassification.CAR,
+        carla.CityObjectLabel.Truck: ObjectClassification.UTILITY,
+        carla.CityObjectLabel.Bus: ObjectClassification.BUS,
+        carla.CityObjectLabel.Motorcycle: ObjectClassification.MOTORCYCLE,
+        carla.CityObjectLabel.Bicycle: ObjectClassification.BICYCLE,
+        carla.CityObjectLabel.Pedestrians: ObjectClassification.PEDESTRIAN
     }
 
     def __init__(self, uid, name, parent, node, actor_list, world, attributes=()):
@@ -68,7 +69,7 @@ class ObjectSensor(PseudoActor):
         self._next_publish_timestamp = None
         self._last_update_timestamp = None
         self._static_vehicles = None
-        self.object_publisher = node.new_publisher(ObjectArray,
+        self.object_publisher = node.new_publisher(ObjectList,
                                                    self.get_topic_prefix(),
                                                    qos_profile=10)
 
@@ -90,31 +91,21 @@ class ObjectSensor(PseudoActor):
         return "sensor.pseudo.objects"
     
     def _get_vehicle_from_environment_objects(self, environment_object, object_classification):
-        obj = Object(header=self.get_msg_header("carla_map"))
-        obj.id = ctypes.c_uint32(environment_object.id).value
-        obj.pose = trans.carla_transform_to_ros_pose(
-            self._get_environment_object_transform(environment_object))
+        """
+        The object of a static vehicle: its bounding box at rest. The header of its state is
+        set when it is published.
 
-        if self.node.parameters['ignore_altitude']:
-            obj.pose.position.z = 0.0
-
-        if self.node.parameters['ignore_tilt']:
-            obj.pose.orientation = trans.reset_tilt_angles(
-                obj.pose.orientation)
-
-        # only static obj
-        obj.twist = trans.carla_velocity_to_ros_twist(carla.Vector3D(0.0, 0.0, 0.0), carla.Vector3D(0.0, 0.0, 0.0))
-        obj.accel = trans.carla_acceleration_to_ros_accel(carla.Vector3D(0.0, 0.0, 0.0))
-        obj.shape.type = SolidPrimitive.BOX
-        obj.shape.dimensions.extend([
-            environment_object.bounding_box.extent.x * 2.0,
-            environment_object.bounding_box.extent.y * 2.0,
-            environment_object.bounding_box.extent.z * 2.0])
-        obj.classification = object_classification
-        obj.classification_certainty = 1
-        obj.object_classified = True
-
-        return obj
+        :rtype: perception_msgs.msg.Object
+        """
+        box = environment_object.bounding_box
+        dimensions = (box.extent.x * 2.0, box.extent.y * 2.0, box.extent.z * 2.0)
+        position, rpy = flatten((box.location.x, -box.location.y, box.location.z),
+                                trans.carla_rotation_to_RPY(box.rotation), dimensions,
+                                self.node.parameters['ignore_altitude'],
+                                self.node.parameters['ignore_tilt'])
+        return create_object(ctypes.c_uint32(environment_object.id).value,
+                             self.get_msg_header("carla_map"), position, rpy, Vector3(),
+                             Vector3(), Vector3(), dimensions, object_classification)
 
     def _get_environment_object_transform(self, environment_object):
         box = environment_object.bounding_box
@@ -172,7 +163,7 @@ class ObjectSensor(PseudoActor):
         if not self._should_publish(timestamp):
             return
 
-        ros_objects = ObjectArray()
+        ros_objects = ObjectList()
         ros_objects.header = self.get_msg_header(frame_id="carla_map", timestamp=timestamp)
         for actor_id in self.actor_list.keys():
             # currently only Vehicles and Walkers are added to the object array
@@ -185,9 +176,8 @@ class ObjectSensor(PseudoActor):
 
         if(self.node.parameters['publish_static_vehicles']):
             # add also static vehicles to ros_objects.object array
-            header = self.get_msg_header("carla_map")
             for _, vehicle_obj in self._get_static_vehicles():
-                vehicle_obj.header = header
+                vehicle_obj.state.header = ros_objects.header
                 ros_objects.objects.append(vehicle_obj)
 
         self.object_publisher.publish(ros_objects)

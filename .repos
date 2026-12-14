@@ -1,5 +1,5 @@
 repositories:
-  astuff_sensor_msgs:
+  perception_interfaces:
     type: git
-    url: https://github.com/astuff/astuff_sensor_msgs.git
-    version: 4.0.0
+    url: https://github.com/ika-rwth-aachen/perception_interfaces.git
+    version: v1.2.0
