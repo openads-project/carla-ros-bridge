@@ -25,7 +25,7 @@ from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import CameraInfo, NavSatFix, Image, PointCloud2, Imu
 from geometry_msgs.msg import Quaternion, Vector3, Pose
 from nav_msgs.msg import Odometry
-from derived_object_msgs.msg import ObjectArray
+from perception_msgs.msg import ObjectList
 from visualization_msgs.msg import MarkerArray
 from carla_msgs.msg import (CarlaEgoVehicleStatus, CarlaEgoVehicleInfo, CarlaWorldInfo,
                             CarlaActorList, CarlaTrafficLightStatusList,
@@ -390,7 +390,7 @@ class TestClock(unittest.TestCase):
             roscomp.init("test_node")
             node = CompatibleNode('test_node')
             msg = node.wait_for_message(
-                "/carla/ego_vehicle/objects", ObjectArray, timeout=15)
+                "/carla/ego_vehicle/objects", ObjectList, timeout=15)
             self.assertEqual(msg.header.frame_id, "carla_map")
             self.assertEqual(len(msg.objects), 0)
         finally:
@@ -406,7 +406,7 @@ class TestClock(unittest.TestCase):
             node = None
             roscomp.init("test_node")
             node = CompatibleNode('test_node')
-            msg = node.wait_for_message("/carla/objects", ObjectArray, timeout=TIMEOUT)
+            msg = node.wait_for_message("/carla/objects", ObjectList, timeout=TIMEOUT)
             self.assertEqual(msg.header.frame_id, "carla_map")
             self.assertEqual(len(msg.objects), 1)  # only ego vehicle exists
         finally:

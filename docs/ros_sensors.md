@@ -111,7 +111,9 @@ Note: Sensors publish the tf data when the measurement is done. The child_frame_
 
 | Topic | Type | Description |
 |-------|------|-------------|
-| `/carla/[<PARENT ROLE NAME>]/<SENSOR ROLE NAME>` | [derived_object_msgs/ObjectArray](https://docs.ros.org/en/melodic/api/derived_object_msgs/html/msg/ObjectArray.html) | Publishes all vehicles and walker. If attached to a parent, the parent is not contained. |
+| `/carla/[<PARENT ROLE NAME>]/<SENSOR ROLE NAME>` | [perception_msgs/ObjectList](https://github.com/ika-rwth-aachen/perception_interfaces/blob/main/perception_msgs/msg/ObjectList.msg) | Publishes all vehicles and walker. If attached to a parent, the parent is not contained. |
+
+Each object is a HEXAMOTION state (`perception_msgs/HEXAMOTION`) of the center of its bounding box in `carla_map`: position, velocity and acceleration in the object frame, roll, pitch, yaw and their rates, length, width and height. The covariance is not set. The classification has probability 1: vehicles by their blueprint attribute `object_type`, else `base_type`, walkers pedestrian, and static map objects  by their semantic tag. `ignore_altitude` puts each box on `z = 0`, `ignore_tilt` drops roll and pitch.
 
 ###### Ideal Object Sensor
 
@@ -146,7 +148,7 @@ The sensor publishes on the following topic:
 
 | Topic | Type | Description |
 |-------|------|-------------|
-| `/carla/[<PARENT ROLE NAME>]/<SENSOR ROLE NAME>` | [derived_object_msgs/ObjectArray](https://docs.ros.org/en/melodic/api/derived_object_msgs/html/msg/ObjectArray.html) | Publishes all visible vehicles and walker. If attached to a parent, the parent is not contained. If attached directly to the world, `[<PARENT ROLE NAME>]` does not exist. |
+| `/carla/[<PARENT ROLE NAME>]/<SENSOR ROLE NAME>` | [perception_msgs/ObjectList](https://github.com/ika-rwth-aachen/perception_interfaces/blob/main/perception_msgs/msg/ObjectList.msg) | Publishes all visible vehicles and walker. If attached to a parent, the parent is not contained. If attached directly to the world, `[<PARENT ROLE NAME>]` does not exist. |
 
 ###### Marker Sensor
 

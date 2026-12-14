@@ -8,8 +8,8 @@
 
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
-  <exec_depend>derived_object_msgs</exec_depend>
-  <exec_depend>shape_msgs</exec_depend>
+  <exec_depend>perception_msgs</exec_depend>
+  <exec_depend>perception_msgs_utils</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>tf2_msgs</exec_depend>
   <exec_depend>rosgraph_msgs</exec_depend>

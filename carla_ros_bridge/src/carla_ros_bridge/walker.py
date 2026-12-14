@@ -15,7 +15,7 @@ from carla import WalkerControl
 from carla_ros_bridge.traffic_participant import TrafficParticipant
 
 from carla_msgs.msg import CarlaWalkerControl
-from derived_object_msgs.msg import Object
+from perception_msgs.msg import ObjectClassification
 
 
 class Walker(TrafficParticipant):
@@ -87,4 +87,4 @@ class Walker(TrafficParticipant):
         Function (override) to get classification
         :return:
         """
-        return Object.CLASSIFICATION_PEDESTRIAN
+        return ObjectClassification.PEDESTRIAN

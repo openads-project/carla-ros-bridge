@@ -14,7 +14,7 @@ import carla_common.transforms as trans
 
 from carla_ros_bridge.traffic_participant import TrafficParticipant
 
-from derived_object_msgs.msg import Object
+from perception_msgs.msg import ObjectClassification
 from std_msgs.msg import ColorRGBA
 
 
@@ -26,21 +26,21 @@ class Vehicle(TrafficParticipant):
 
     # values of the legacy 'object_type' blueprint attribute
     OBJECT_TYPE_CLASSIFICATION = {
-        'car': Object.CLASSIFICATION_CAR,
-        'bike': Object.CLASSIFICATION_BIKE,
-        'motorcycle': Object.CLASSIFICATION_MOTORCYCLE,
-        'truck': Object.CLASSIFICATION_TRUCK,
-        'other': Object.CLASSIFICATION_OTHER_VEHICLE,
+        'car': ObjectClassification.CAR,
+        'bike': ObjectClassification.BICYCLE,
+        'motorcycle': ObjectClassification.MOTORCYCLE,
+        'truck': ObjectClassification.UTILITY,
+        'other': ObjectClassification.UNCLASSIFIED,
     }
 
     # values of CARLA's 'base_type' blueprint attribute
     BASE_TYPE_CLASSIFICATION = {
-        'car': Object.CLASSIFICATION_CAR,
-        'van': Object.CLASSIFICATION_CAR,
-        'truck': Object.CLASSIFICATION_TRUCK,
-        'bus': Object.CLASSIFICATION_OTHER_VEHICLE,
-        'motorcycle': Object.CLASSIFICATION_MOTORCYCLE,
-        'bicycle': Object.CLASSIFICATION_BIKE,
+        'car': ObjectClassification.CAR,
+        'van': ObjectClassification.CAR,
+        'truck': ObjectClassification.UTILITY,
+        'bus': ObjectClassification.BUS,
+        'motorcycle': ObjectClassification.MOTORCYCLE,
+        'bicycle': ObjectClassification.BICYCLE,
     }
 
     def __init__(self, uid, name, parent, node, carla_actor):
@@ -65,7 +65,7 @@ class Vehicle(TrafficParticipant):
         base_type = carla_actor.attributes.get('base_type', '').lower()
         self.classification = self.OBJECT_TYPE_CLASSIFICATION.get(
             object_type,
-            self.BASE_TYPE_CLASSIFICATION.get(base_type, Object.CLASSIFICATION_CAR))
+            self.BASE_TYPE_CLASSIFICATION.get(base_type, ObjectClassification.CAR))
 
         super(Vehicle, self).__init__(uid=uid,
                                       name=name,
